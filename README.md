@@ -18,8 +18,8 @@ repository: a pull request here is not how it changes.
   command prints goes to a log file that is saved privately, never to this public log.
 - **Artifacts:** none. Anyone signed in can download a public repository's artifacts, so results
   go to the private runs repository (`RUNS_DEPLOY_KEY`, which can write only there) and, for large
-  media, a private Cloudflare R2 bucket through presigned uploads from the bridge (this
-  repository holds no R2 key).
+  media, a private Cloudflare R2 bucket that the bridge writes with its own binding (no R2
+  key exists anywhere).
 - **Secrets:** `PRIVATE_DEPLOY_KEY`, `RUNS_DEPLOY_KEY`, `KAGGLE_USERNAME`, `KAGGLE_API_TOKEN` or
   `KAGGLE_KEY`, and `CLAUDE_CODE_OAUTH_TOKEN`. They are set by the maintainer's key-sync tool.
 
