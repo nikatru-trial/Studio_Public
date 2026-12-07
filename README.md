@@ -7,8 +7,7 @@ repository: a pull request here is not how it changes.
 - **Code:** every job checks out the private code repository with a **read-only deploy key**
   (`PRIVATE_DEPLOY_KEY`), so this repository never holds the code.
 - **Triggers:** `repository_dispatch` sent by the studio's own bridge Worker (a push to the private
-  repository starts `checks` for that exact commit; a run request on its main starts a Kaggle job,
-  a design run or a render), `workflow_dispatch` (started by the maintainer); never `schedule` (the studio bridge starts the daily runs). No
+  repository starts `checks` for that exact commit; a run request on its main starts a render), `workflow_dispatch` (started by the maintainer); never `schedule` (the studio bridge starts the daily runs). No
   `pull_request`, `pull_request_target`, `issue_comment` or `workflow_run` trigger, and every job
   refuses to run anywhere but `nikatru-trial/Studio_Public`, so a fork can't run it with this repository's
   secrets.
@@ -22,14 +21,10 @@ repository: a pull request here is not how it changes.
   of the code repository. This repository holds no write key. The render farm's runners hand their
   slices of frames to the joining job the same way: into the bridge's private R2 under their own
   run, read back only by that run.
-- **Secrets:** `PRIVATE_DEPLOY_KEY` (read-only), `CLAUDE_CODE_OAUTH_TOKEN`, and for each Kaggle
-  account of the pool `KAGGLE_USERNAME_<n>` with `KAGGLE_API_TOKEN_<n>` or `KAGGLE_KEY_<n>`. A
-  Kaggle run gets only its own account's keys. They are set by the maintainer's key-sync tool.
+- **Secrets:** `PRIVATE_DEPLOY_KEY` (read-only) and `CLAUDE_CODE_OAUTH_TOKEN` (the review), set by
+  the maintainer's key-sync tool.
 
 ## Workflows
 - `checks.yml`
-- `design-assets.yml`
-- `kaggle-job.yml`
-- `ops.yml`
-- `render-probe.yml`
+- `render.yml`
 - `review.yml`
