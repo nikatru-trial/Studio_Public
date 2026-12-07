@@ -54,7 +54,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install the Kaggle CLI
-        run: bash tools/step.sh pip-kaggle "out/$JOB/_logs/pip.log" -- pip install "kaggle==2.2.5"
+        run: bash tools/step.sh pip-kaggle "out/$JOB/_logs/pip.log" -- pip install "kaggle==2.2.5" "six==1.17.0"
 
       - name: Run the job on Kaggle
         env:
