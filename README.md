@@ -8,7 +8,7 @@ repository: a pull request here is not how it changes.
   (`PRIVATE_DEPLOY_KEY`), so this repository never holds the code.
 - **Triggers:** `repository_dispatch` sent by the studio's own bridge Worker (a push to the private
   repository starts `checks` for that exact commit; a run request on its main starts a Kaggle job
-  or a design run), `workflow_dispatch` (started by the maintainer) and `schedule`. No
+  or a design run), `workflow_dispatch` (started by the maintainer); never `schedule` (the studio bridge starts the daily runs). No
   `pull_request`, `pull_request_target`, `issue_comment` or `workflow_run` trigger, and every job
   refuses to run anywhere but `nikatru-trial/Studio_Public`, so a fork can't run it with this repository's
   secrets.
