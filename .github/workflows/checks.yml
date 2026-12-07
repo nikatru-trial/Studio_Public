@@ -60,10 +60,8 @@ jobs:
 
       - name: Save the results privately
         if: always()
-        env:
-          RUNS_DEPLOY_KEY: ${{ secrets.RUNS_DEPLOY_KEY }}
         run: bash tools/save_run.sh checks out/checks
 
       - name: Mark the private commit
         if: always()
-        run: bash tools/report.sh checks "${{ job.status }}"
+        run: bash tools/report.sh checks "${{ job.status }}" out/checks

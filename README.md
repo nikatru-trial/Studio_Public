@@ -17,10 +17,10 @@ repository: a pull request here is not how it changes.
 - **Logs:** each step prints one line, `ok <step> <ms>` or `RED <step> exit N`. Everything a
   command prints goes to a log file that is saved privately, never to this public log.
 - **Artifacts:** none. Anyone signed in can download a public repository's artifacts, so results
-  go to the private runs repository (`RUNS_DEPLOY_KEY`, which can write only there) and, for large
-  media, a private Cloudflare R2 bucket that the bridge writes with its own binding (no R2
-  key exists anywhere).
-- **Secrets:** `PRIVATE_DEPLOY_KEY`, `RUNS_DEPLOY_KEY`, `KAGGLE_USERNAME`, `KAGGLE_API_TOKEN` or
+  go through the studio bridge: every file into a private Cloudflare R2 bucket that the bridge
+  writes with its own binding (no storage key exists anywhere), and the report on a private issue
+  of the code repository. This repository holds no write key.
+- **Secrets:** `PRIVATE_DEPLOY_KEY` (read-only), `KAGGLE_USERNAME`, `KAGGLE_API_TOKEN` or
   `KAGGLE_KEY`, and `CLAUDE_CODE_OAUTH_TOKEN`. They are set by the maintainer's key-sync tool.
 
 ## Workflows
