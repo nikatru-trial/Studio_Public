@@ -21,8 +21,8 @@ repository: a pull request here is not how it changes.
   writes with its own binding (no storage key exists anywhere), and the report on a private issue
   of the code repository. This repository holds no write key.
 - **Secrets:** `PRIVATE_DEPLOY_KEY` (read-only), `CLAUDE_CODE_OAUTH_TOKEN`, and for each Kaggle
-  account a lane uses `KAGGLE_USERNAME_<n>` with `KAGGLE_API_TOKEN_<n>` or `KAGGLE_KEY_<n>`. A
-  Kaggle run gets only its own lane's account's keys. They are set by the maintainer's key-sync tool.
+  account of the pool `KAGGLE_USERNAME_<n>` with `KAGGLE_API_TOKEN_<n>` or `KAGGLE_KEY_<n>`. A
+  Kaggle run gets only its own account's keys. They are set by the maintainer's key-sync tool.
 
 ## Workflows
 - `checks.yml`
