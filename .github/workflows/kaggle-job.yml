@@ -13,7 +13,6 @@ on:
         options:
           - probe-cpu
           - probe-gpu
-          - probe-tpu
       ref:
         description: Private repo branch, tag or commit
         type: string
