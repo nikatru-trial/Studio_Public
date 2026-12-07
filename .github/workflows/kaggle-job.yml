@@ -69,9 +69,9 @@ jobs:
 
       - name: Run the job on Kaggle, on its lane's account
         env:
-          KAGGLE_USERNAME: ${{ env.LANE == 'shorts' && secrets.KAGGLE_SHORTS_USERNAME || env.LANE == 'drama' && secrets.KAGGLE_DRAMA_USERNAME || '' }}
-          KAGGLE_API_TOKEN: ${{ env.LANE == 'shorts' && secrets.KAGGLE_SHORTS_API_TOKEN || env.LANE == 'drama' && secrets.KAGGLE_DRAMA_API_TOKEN || '' }}
-          KAGGLE_KEY: ${{ env.LANE == 'shorts' && secrets.KAGGLE_SHORTS_KEY || env.LANE == 'drama' && secrets.KAGGLE_DRAMA_KEY || '' }}
+          KAGGLE_USERNAME: ${{ env.LANE == 'shorts' && secrets.KAGGLE_USERNAME_1 || env.LANE == 'drama' && secrets.KAGGLE_USERNAME_2 || '' }}
+          KAGGLE_API_TOKEN: ${{ env.LANE == 'shorts' && secrets.KAGGLE_API_TOKEN_1 || env.LANE == 'drama' && secrets.KAGGLE_API_TOKEN_2 || '' }}
+          KAGGLE_KEY: ${{ env.LANE == 'shorts' && secrets.KAGGLE_KEY_1 || env.LANE == 'drama' && secrets.KAGGLE_KEY_2 || '' }}
         run: bash tools/step.sh kaggle-run "out/$JOB/_logs/runner.log" -- python tools/kaggle_run.py --job "jobs/$JOB.json" --lane "$LANE" --out "out/$JOB"
 
       - name: Save the results privately
