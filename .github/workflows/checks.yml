@@ -40,6 +40,7 @@ jobs:
           ref: ${{ github.event.client_payload.sha || inputs.ref || 'main' }}
           ssh-key: ${{ secrets.PRIVATE_DEPLOY_KEY }}
           persist-credentials: false
+          fetch-depth: 0
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -54,6 +55,12 @@ jobs:
 
       - name: Python checks
         run: bash tools/step.sh python-checks out/checks/_logs/python.log -- bash -c 'pip install "jsonschema==4.26.0" && python tools/check_repo.py'
+
+      - name: Published shell matches
+        run: bash tools/step.sh shell-published out/checks/_logs/shell-published.log -- node tools/check-shell-published.mjs
+
+      - name: Credential scan (gitleaks)
+        run: bash tools/step.sh gitleaks out/checks/_logs/gitleaks.log -- bash tools/gitleaks.sh
 
       - name: Bridge tests
         run: bash tools/step.sh bridge-tests out/checks/_logs/bridge.log -- bash -c 'cd services/studio-bridge && npm ci --no-audit --no-fund && npx vitest run && npx tsc --noEmit -p .'
