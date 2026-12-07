@@ -27,3 +27,5 @@ repository: a pull request here is not how it changes.
 - `checks.yml`
 - `design-assets.yml`
 - `kaggle-job.yml`
+- `ops.yml`
+- `review.yml`
