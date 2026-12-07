@@ -15,6 +15,7 @@ on:
         options:
           - probe-cpu
           - probe-gpu
+          - probe-gpu-offline
           - probe-offline
       account:
         description: Kaggle account number (any account runs any job; one session at a time each)
