@@ -2,6 +2,8 @@
 # Runs one job from jobs/ (private repo) on Kaggle. Started by hand, or by the studio bridge when
 # a run request lands on the private main. Public log: one line per step. Results go through the
 # studio bridge: files in private R2, the report on the private results issue. Never a public artifact.
+# Every run names its Kaggle lane (config/lanes.json, decision S-001): the lane is one person's
+# Kaggle account, and the run gets that lane's keys only.
 name: Kaggle job
 
 on:
@@ -13,6 +15,12 @@ on:
         options:
           - probe-cpu
           - probe-gpu
+      lane:
+        description: Kaggle lane (whose account runs it; a job that names a lane must run on it)
+        type: choice
+        options:
+          - shorts
+          - drama
       ref:
         description: Private repo branch, tag or commit
         type: string
@@ -25,7 +33,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: kaggle-${{ github.event.client_payload.name || inputs.job }}
+  group: kaggle-${{ github.event.client_payload.lane || inputs.lane }} # one session per lane (TRAPS T-06)
   cancel-in-progress: false
 
 jobs:
@@ -35,6 +43,7 @@ jobs:
     timeout-minutes: 350
     env:
       JOB: ${{ github.event.client_payload.name || inputs.job }}
+      LANE: ${{ github.event.client_payload.lane || inputs.lane }}
       STUDIO_PUBLIC: "1"
     steps:
       - name: Check out the private code (read-only deploy key)
@@ -48,6 +57,9 @@ jobs:
       - name: Check the job name
         run: bash tools/step.sh check-name out/_check/check-name.log -- bash tools/check_name.sh job "$JOB"
 
+      - name: Check the lane name
+        run: bash tools/step.sh check-lane out/_check/check-lane.log -- bash tools/check_name.sh lane "$LANE"
+
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
@@ -55,12 +67,12 @@ jobs:
       - name: Install the Kaggle CLI
         run: bash tools/step.sh pip-kaggle "out/$JOB/_logs/pip.log" -- pip install "kaggle==2.2.5" "six==1.17.0"
 
-      - name: Run the job on Kaggle
+      - name: Run the job on Kaggle, on its lane's account
         env:
-          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
-          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
-          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
-        run: bash tools/step.sh kaggle-run "out/$JOB/_logs/runner.log" -- python tools/kaggle_run.py --job "jobs/$JOB.json" --out "out/$JOB"
+          KAGGLE_USERNAME: ${{ env.LANE == 'shorts' && secrets.KAGGLE_SHORTS_USERNAME || env.LANE == 'drama' && secrets.KAGGLE_DRAMA_USERNAME || '' }}
+          KAGGLE_API_TOKEN: ${{ env.LANE == 'shorts' && secrets.KAGGLE_SHORTS_API_TOKEN || env.LANE == 'drama' && secrets.KAGGLE_DRAMA_API_TOKEN || '' }}
+          KAGGLE_KEY: ${{ env.LANE == 'shorts' && secrets.KAGGLE_SHORTS_KEY || env.LANE == 'drama' && secrets.KAGGLE_DRAMA_KEY || '' }}
+        run: bash tools/step.sh kaggle-run "out/$JOB/_logs/runner.log" -- python tools/kaggle_run.py --job "jobs/$JOB.json" --lane "$LANE" --out "out/$JOB"
 
       - name: Save the results privately
         if: always()
