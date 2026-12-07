@@ -6,17 +6,22 @@ repository: a pull request here is not how it changes.
 
 - **Code:** every job checks out the private code repository with a **read-only deploy key**
   (`PRIVATE_DEPLOY_KEY`), so this repository never holds the code.
-- **Triggers:** `workflow_dispatch` (started by the maintainer) and `schedule`. No `pull_request`,
-  `pull_request_target` or `issue_comment` trigger, and every job refuses to run anywhere but
-  `nikatru-trial/Studio_Public`, so a fork can't run it with this repository's secrets.
+- **Triggers:** `repository_dispatch` sent by the studio's own bridge Worker (a push to the private
+  repository starts `checks` for that exact commit; a run request on its main starts a Kaggle job
+  or a design run), `workflow_dispatch` (started by the maintainer) and `schedule`. No
+  `pull_request`, `pull_request_target`, `issue_comment` or `workflow_run` trigger, and every job
+  refuses to run anywhere but `nikatru-trial/Studio_Public`, so a fork can't run it with this repository's
+  secrets.
+- **Results back to the private repo:** each run proves itself to the bridge with its own GitHub
+  OIDC token (`id-token: write`; no stored secret) and the bridge marks the private commit.
 - **Logs:** each step prints one line, `ok <step> <ms>` or `RED <step> exit N`. Everything a
   command prints goes to a log file that is saved privately, never to this public log.
 - **Artifacts:** none. Anyone signed in can download a public repository's artifacts, so results
   go to the private runs repository (`RUNS_DEPLOY_KEY`, which can write only there) and, for large
-  media, a private Cloudflare R2 bucket.
+  media, a private Cloudflare R2 bucket through presigned uploads from the bridge (this
+  repository holds no R2 key).
 - **Secrets:** `PRIVATE_DEPLOY_KEY`, `RUNS_DEPLOY_KEY`, `KAGGLE_USERNAME`, `KAGGLE_API_TOKEN` or
-  `KAGGLE_KEY`, `CLAUDE_CODE_OAUTH_TOKEN`, and optionally `R2_ACCESS_KEY_ID`,
-  `R2_SECRET_ACCESS_KEY` and `R2_ENDPOINT`. They are set by the maintainer's key-sync tool.
+  `KAGGLE_KEY`, and `CLAUDE_CODE_OAUTH_TOKEN`. They are set by the maintainer's key-sync tool.
 
 ## Workflows
 - `checks.yml`
