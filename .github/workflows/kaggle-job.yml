@@ -21,10 +21,10 @@ on:
         description: Kaggle account number (any account runs any job; one session at a time each)
         type: choice
         options:
+          - "4"
           - "1"
           - "2"
           - "3"
-          - "4"
           - "5"
           - "6"
       ref:
@@ -75,9 +75,9 @@ jobs:
 
       - name: Run the job on Kaggle, on its account
         env:
-          KAGGLE_USERNAME: ${{ env.ACCOUNT == '1' && secrets.KAGGLE_USERNAME_1 || env.ACCOUNT == '2' && secrets.KAGGLE_USERNAME_2 || env.ACCOUNT == '3' && secrets.KAGGLE_USERNAME_3 || env.ACCOUNT == '4' && secrets.KAGGLE_USERNAME_4 || env.ACCOUNT == '5' && secrets.KAGGLE_USERNAME_5 || env.ACCOUNT == '6' && secrets.KAGGLE_USERNAME_6 || '' }}
-          KAGGLE_API_TOKEN: ${{ env.ACCOUNT == '1' && secrets.KAGGLE_API_TOKEN_1 || env.ACCOUNT == '2' && secrets.KAGGLE_API_TOKEN_2 || env.ACCOUNT == '3' && secrets.KAGGLE_API_TOKEN_3 || env.ACCOUNT == '4' && secrets.KAGGLE_API_TOKEN_4 || env.ACCOUNT == '5' && secrets.KAGGLE_API_TOKEN_5 || env.ACCOUNT == '6' && secrets.KAGGLE_API_TOKEN_6 || '' }}
-          KAGGLE_KEY: ${{ env.ACCOUNT == '1' && secrets.KAGGLE_KEY_1 || env.ACCOUNT == '2' && secrets.KAGGLE_KEY_2 || env.ACCOUNT == '3' && secrets.KAGGLE_KEY_3 || env.ACCOUNT == '4' && secrets.KAGGLE_KEY_4 || env.ACCOUNT == '5' && secrets.KAGGLE_KEY_5 || env.ACCOUNT == '6' && secrets.KAGGLE_KEY_6 || '' }}
+          KAGGLE_USERNAME: ${{ env.ACCOUNT == '4' && secrets.KAGGLE_USERNAME_4 || env.ACCOUNT == '1' && secrets.KAGGLE_USERNAME_1 || env.ACCOUNT == '2' && secrets.KAGGLE_USERNAME_2 || env.ACCOUNT == '3' && secrets.KAGGLE_USERNAME_3 || env.ACCOUNT == '5' && secrets.KAGGLE_USERNAME_5 || env.ACCOUNT == '6' && secrets.KAGGLE_USERNAME_6 || '' }}
+          KAGGLE_API_TOKEN: ${{ env.ACCOUNT == '4' && secrets.KAGGLE_API_TOKEN_4 || env.ACCOUNT == '1' && secrets.KAGGLE_API_TOKEN_1 || env.ACCOUNT == '2' && secrets.KAGGLE_API_TOKEN_2 || env.ACCOUNT == '3' && secrets.KAGGLE_API_TOKEN_3 || env.ACCOUNT == '5' && secrets.KAGGLE_API_TOKEN_5 || env.ACCOUNT == '6' && secrets.KAGGLE_API_TOKEN_6 || '' }}
+          KAGGLE_KEY: ${{ env.ACCOUNT == '4' && secrets.KAGGLE_KEY_4 || env.ACCOUNT == '1' && secrets.KAGGLE_KEY_1 || env.ACCOUNT == '2' && secrets.KAGGLE_KEY_2 || env.ACCOUNT == '3' && secrets.KAGGLE_KEY_3 || env.ACCOUNT == '5' && secrets.KAGGLE_KEY_5 || env.ACCOUNT == '6' && secrets.KAGGLE_KEY_6 || '' }}
         run: bash tools/step.sh kaggle-run "out/$JOB/_logs/runner.log" -- python tools/kaggle_run.py --job "jobs/$JOB.json" --account "$ACCOUNT" --out "out/$JOB"
 
       - name: Save the results privately
