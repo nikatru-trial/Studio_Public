@@ -40,9 +40,10 @@ jobs:
   plan:
     if: github.repository == 'nikatru-trial/Studio_Public'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 30 # it downloads Blender (about 370 MB) once for every runner
     outputs:
       chunks: ${{ steps.plan.outputs.chunks }}
+      blender: ${{ steps.plan.outputs.blender }}
     steps:
       - name: Check out the private code (read-only deploy key)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -62,6 +63,17 @@ jobs:
       - name: Plan the slices
         id: plan
         run: bash tools/step.sh plan out/render/_logs/plan.log -- python tools/render_farm.py plan --render "renders/$NAME.json"
+
+      # Blender is downloaded ONCE per render and every runner restores it from the Actions cache: the
+      # Blender mirror refused 17 of 60 runners downloading at once (first render probe, 2026-12-08)
+      - name: Keep Blender in the Actions cache, keyed by its pinned SHA-256
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/studio-blender
+          key: blender-${{ steps.plan.outputs.blender }}
+
+      - name: Download Blender once, checked against its pin
+        run: bash tools/step.sh blender out/render/_logs/blender.log -- python tools/render_farm.py blender
 
   chunk:
     needs: plan
@@ -87,6 +99,12 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+
+      - name: Blender from the Actions cache (the plan job downloaded it)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/studio-blender
+          key: blender-${{ needs.plan.outputs.blender }}
 
       - name: Install the libraries Blender loads
         run: bash tools/step.sh libs out/render/_logs/libs.log -- bash -c 'sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxkbcommon0 libsm6 libxxf86vm1 libgl1 libegl1 libxfixes3 libxrender1'
