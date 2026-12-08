@@ -5,6 +5,9 @@
 # (git diff, and Claude's read-only tools). The verdict goes privately to the results issue and
 # marks the head `studio/review`. Public log: one line per step.
 name: Claude review
+# the run's public name, in the factory's format: a tag ([main], [single], [slot], [hand]), the workflow, the full
+# commit and, for a render, its file's name; never a branch name, message or title (tools/guard.mjs)
+run-name: "${{ github.event_name == 'workflow_dispatch' && '[hand] ' || github.event.client_payload.tag == 'main' && '[main] ' || github.event.client_payload.tag == 'single' && '[single] ' || github.event.client_payload.tag == 'slot' && '[slot] ' || '' }}Claude review · ${{ github.event.client_payload.sha || inputs.sha }}"
 
 on:
   workflow_dispatch:
