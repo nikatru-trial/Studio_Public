@@ -4,8 +4,8 @@
 # frames with the engine (engine/render.mjs: code only, no AI model, no asset file), encodes them
 # itself into a video segment per version (the master and its smaller versions, final settings) and
 # saves them PRIVATELY through the studio bridge (R2, never an artifact: a public repo's artifacts are
-# downloadable); one job reads the segments back, joins each version without re-encoding, checks every
-# join packet by packet, makes the phone preview, contact sheet and subtitles, saves everything
+# downloadable); one job reads the segments back, checks the film (tools/qa.mjs), joins each version without
+# re-encoding, checks every join packet by packet, makes the phone preview, contact sheet and subtitles, saves everything
 # privately and marks the private commit. Started by the bridge from a run request
 # ({"workflow": "render", "name": "<a file in renders/>"}) on the private main, or by hand.
 # Public log: one line per step.
@@ -136,6 +136,11 @@ jobs:
         with:
           python-version: "3.12"
 
+      # the quality pass runs the engine's page in Node and the runner's own headless Chrome
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
       # the slices go to out/chunks, outside the saved results folder: the joined files hold them
       - name: Read every runner's slice back
         if: needs.plan.result == 'success'
@@ -144,8 +149,12 @@ jobs:
       - name: Install FFmpeg
         run: bash tools/step.sh ffmpeg out/render/_logs/ffmpeg.log -- bash -c 'command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg)'
 
-      # QA slot: a check of the slices before the join goes here, as its own step (tools/step.sh); it
-      # reads out/chunks/ and writes its findings to out/render/qa.md, which the summary carries.
+      # the quality pass (tools/qa.mjs): every frame's figures, bubbles and text from the storyboard alone, and a small
+      # sample of the picture; whatever came back from the slices. It never fails the run: qa.json and qa.md stay in
+      # out/render (saved with the run) and the summary carries its counts and top findings.
+      - name: Check the film (QA)
+        if: always()
+        run: bash tools/step.sh qa out/render/_logs/qa.log -- python tools/render_farm.py qa --render "renders/$NAME.json" --out out/render
 
       - name: Join, check and finish every version
         env:
