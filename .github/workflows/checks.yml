@@ -2,7 +2,8 @@
 # Every push to the private repo reaches here through the studio bridge (repository_dispatch
 # "checks" with the exact commit), plus a daily run on main that the bridge's daily duty starts
 # (GitHub's own schedule stops after 60 days without a commit), and manual runs. It runs the Node guard,
-# the Python checks, the render farm's self-test (encode, join and check with ffmpeg, no engine) and
+# the Python checks, the render farm's self-test (encode, join and check with ffmpeg, no engine), the
+# golden frames (a few frames of every storyboard drawn by the engine and compared: tools/golden.mjs) and
 # the bridge's own tests, saves the logs privately and marks the private commit. Public log: one line
 # per step.
 name: Checks
@@ -29,7 +30,7 @@ jobs:
   checks:
     if: github.repository == 'nikatru-trial/Studio_Public'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       STUDIO_PUBLIC: "1"
     steps:
@@ -62,6 +63,10 @@ jobs:
 
       - name: Render farm self-test
         run: bash tools/step.sh farm-selftest out/checks/_logs/farm-selftest.log -- python tools/render_farm.py selftest --out out/selftest
+
+      # a kit or engine change that alters an old film without meaning to fails here (the runner's own Chrome)
+      - name: Golden frames
+        run: bash tools/step.sh golden out/checks/_logs/golden.log -- bash -c 'cd engine && npm ci --ignore-scripts --no-audit --no-fund && cd .. && node tools/golden.mjs --check --out out/checks/golden --summary out/checks/summary.md'
 
       - name: Published shell matches
         run: bash tools/step.sh shell-published out/checks/_logs/shell-published.log -- node tools/check-shell-published.mjs
