@@ -19,8 +19,10 @@ repository: a pull request here is not how it changes.
   go through the studio bridge: every file into a private Cloudflare R2 bucket that the bridge
   writes with its own binding (no storage key exists anywhere), and the report on a private issue
   of the code repository. This repository holds no write key. The render farm's runners hand their
-  slices of frames to the joining job the same way: into the bridge's private R2 under their own
-  run, read back only by that run.
+  encoded video segments to the joining job the same way: into the bridge's private R2 under their
+  own run, read back only by that run.
+- **Permissions:** `contents: read` and `id-token: write`; the render workflow also has
+  `actions: read`, so its joining job can read its own jobs' times for the report.
 - **Secrets:** `PRIVATE_DEPLOY_KEY` (read-only) and `CLAUDE_CODE_OAUTH_TOKEN` (the review), set by
   the maintainer's key-sync tool.
 

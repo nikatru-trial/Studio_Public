@@ -2,8 +2,9 @@
 # Every push to the private repo reaches here through the studio bridge (repository_dispatch
 # "checks" with the exact commit), plus a daily run on main that the bridge's daily duty starts
 # (GitHub's own schedule stops after 60 days without a commit), and manual runs. It runs the Node guard,
-# the Python checks and the bridge's own tests, saves the logs privately and marks the private
-# commit. Public log: one line per step.
+# the Python checks, the render farm's self-test (encode, join and check with ffmpeg, no engine) and
+# the bridge's own tests, saves the logs privately and marks the private commit. Public log: one line
+# per step.
 name: Checks
 
 on:
@@ -54,6 +55,13 @@ jobs:
 
       - name: Python checks
         run: bash tools/step.sh python-checks out/checks/_logs/python.log -- python tools/check_repo.py
+
+      # the render farm's encode-and-join path with the farm's own ffmpeg, on a test pattern (no engine)
+      - name: Install FFmpeg
+        run: bash tools/step.sh ffmpeg out/checks/_logs/ffmpeg.log -- bash -c 'command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg)'
+
+      - name: Render farm self-test
+        run: bash tools/step.sh farm-selftest out/checks/_logs/farm-selftest.log -- python tools/render_farm.py selftest --out out/selftest
 
       - name: Published shell matches
         run: bash tools/step.sh shell-published out/checks/_logs/shell-published.log -- node tools/check-shell-published.mjs
