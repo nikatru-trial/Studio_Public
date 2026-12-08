@@ -58,7 +58,7 @@ jobs:
 
       # the render farm's encode-and-join path with the farm's own ffmpeg, on a test pattern (no engine)
       - name: Install FFmpeg
-        run: bash tools/step.sh ffmpeg out/checks/_logs/ffmpeg.log -- bash -c 'command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg)'
+        run: bash tools/step.sh ffmpeg out/checks/_logs/ffmpeg.log -- bash tools/install_ffmpeg.sh
 
       - name: Render farm self-test
         run: bash tools/step.sh farm-selftest out/checks/_logs/farm-selftest.log -- python tools/render_farm.py selftest --out out/selftest

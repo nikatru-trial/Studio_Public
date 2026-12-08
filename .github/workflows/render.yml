@@ -100,7 +100,7 @@ jobs:
 
       # Ubuntu's own ffmpeg (x265, x264, AAC): each runner encodes its own slice
       - name: Install FFmpeg
-        run: bash tools/step.sh ffmpeg out/render/_logs/ffmpeg.log -- bash -c 'command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg)'
+        run: bash tools/step.sh ffmpeg out/render/_logs/ffmpeg.log -- bash tools/install_ffmpeg.sh
 
       - name: Draw and encode this runner's slice
         run: bash tools/step.sh render out/render/_logs/render.log -- python tools/render_farm.py chunk --render "renders/$NAME.json" --chunk "$CHUNK" --out out/render --slice out/slice
@@ -147,7 +147,7 @@ jobs:
         run: bash tools/step.sh fetch out/render/_logs/fetch.log -- python tools/render_farm.py fetch --render "renders/$NAME.json" --chunks out/chunks --out out/render
 
       - name: Install FFmpeg
-        run: bash tools/step.sh ffmpeg out/render/_logs/ffmpeg.log -- bash -c 'command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg)'
+        run: bash tools/step.sh ffmpeg out/render/_logs/ffmpeg.log -- bash tools/install_ffmpeg.sh
 
       # the quality pass (tools/qa.mjs): every frame's figures, bubbles and text from the storyboard alone, and a small
       # sample of the picture; whatever came back from the slices. It never fails the run: qa.json and qa.md stay in
