@@ -27,8 +27,8 @@ repository: a pull request here is not how it changes.
   the maintainer's key-sync tool.
 
 ## Workflows
-- `checks.yml`
-- `models.yml`
-- `render.yml`
-- `review.yml`
-- `self-review.yml`
+- `checks.yml` (Checks): started by `workflow_dispatch`, `repository_dispatch` (checks, replay, from the bridge); permissions `contents: read`, `id-token: write`; 1 job (checks), each guarded to this repository; no artifact.
+- `models.yml` (Model check): started by `workflow_dispatch`, `repository_dispatch` (models, from the bridge); permissions `contents: read`, `id-token: write`; 1 job (models), each guarded to this repository; no artifact.
+- `render.yml` (Render): started by `workflow_dispatch`, `repository_dispatch` (render, from the bridge); permissions `contents: read`, `id-token: write`, `actions: read`; 5 jobs (plan, chunk, recheck, retry, assemble), each guarded to this repository; no artifact.
+- `review.yml` (Claude review): started by `workflow_dispatch`, `repository_dispatch` (review, from the bridge); permissions `contents: read`, `id-token: write`; 1 job (review), each guarded to this repository; no artifact.
+- `self-review.yml` (Self-review): started by `workflow_dispatch`, `repository_dispatch` (self-review, from the bridge); permissions `contents: read`, `actions: read`, `id-token: write`; 1 job (self-review), each guarded to this repository; no artifact.

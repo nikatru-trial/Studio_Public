@@ -241,18 +241,19 @@ jobs:
         run: bash tools/step.sh ffmpeg out/render/_logs/ffmpeg.log -- bash tools/install_ffmpeg.sh
 
       - name: Draw and encode the slice again
-        run: bash tools/step.sh render out/render/_logs/render.log -- python tools/render_farm.py chunk --render "renders/$NAME.json" --chunk "$CHUNK" --out out/render --slice out/slice
+        run: bash tools/step.sh render out/render/_logs/render.log -- python tools/render_farm.py chunk --render "renders/$NAME.json" --chunk "$CHUNK" --out out/render --slice out/retry-slice/retry
 
+      # under retry/: a run file is stored once (the bridge's write-once), so the chunk wave's copy stays as it was
       - name: Save the slice privately (the joining job reads it back)
-        run: bash tools/save_run.sh "render-$NAME" out/slice 'chunk-*.tar|twin.json'
+        run: bash tools/save_run.sh "render-$NAME" out/retry-slice 'retry/chunk-*.tar|retry/twin.json'
 
       - name: Keep a failed slice's logs
         if: failure()
-        run: bash tools/step.sh keep out/keep/_logs/keep.log -- python tools/render_farm.py keep --chunk "$CHUNK" --out out/render --to out/failed
+        run: bash tools/step.sh keep out/keep/_logs/keep.log -- python tools/render_farm.py keep --chunk "$CHUNK" --out out/render --to out/retry-failed/retry
 
       - name: Save them privately
         if: failure()
-        run: bash tools/save_run.sh "render-$NAME" out/failed 'failed-*'
+        run: bash tools/save_run.sh "render-$NAME" out/retry-failed 'retry/failed-*'
 
   # always runs, so every render reports (a failed plan too): a run that never reports only pages hours later
   assemble:
@@ -287,6 +288,7 @@ jobs:
         if: needs.plan.result == 'success' # skip: plan-failed
         env:
           CACHED: ${{ needs.plan.outputs.cached }}
+          RETRIED: ${{ needs.recheck.outputs.chunks }}
         run: bash tools/step.sh fetch out/render/_logs/fetch.log -- python tools/render_farm.py fetch --render "renders/$NAME.json" --chunks out/chunks --out out/render
 
       # Ubuntu's own ffmpeg packages from GitHub's cache, keyed by the runner image, so a bad apt mirror cannot fail

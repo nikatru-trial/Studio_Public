@@ -11,6 +11,8 @@
 # only the steps config/replay.json lists for the check it names, on the commit it names, and marks
 # studio/replay/<check>. A run from the shell's rehearsal branch (tools/shell-rehearsal.mjs: roadmap
 # farm-shell-rehearsal) marks only studio/rehearsal/checks.
+# Then the security scans: gitleaks and osv-scanner (each pinned and proven on a canary first), the
+# pinned actions' own pins, and the write-once drill on the live bridge.
 name: Checks
 # the run's public name, in the factory's format: a tag ([main], [single], [slot], [hand]), the workflow, the full
 # commit and, for a render, its file's name; never a branch name, message or title (tools/guard.mjs)
@@ -38,12 +40,13 @@ jobs:
   checks:
     if: github.repository == 'nikatru-trial/Studio_Public'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # 40: the security scans and the write-once drill add a few minutes to the 30 the rest needs (2026-12-09)
+    timeout-minutes: 40
     # tools/step.sh stops every step REPORT_RESERVE_MIN before JOB_TIMEOUT_MIN (this job's timeout-minutes; the guard
     # keeps them equal), so the save and the report always run (roadmap farm-report-budget)
     env:
       STUDIO_PUBLIC: "1"
-      JOB_TIMEOUT_MIN: "30"
+      JOB_TIMEOUT_MIN: "40"
       REPORT_RESERVE_MIN: "5"
       # a replay: tools/step.sh runs only the named check's steps (config/replay.json) and report.sh marks replay/<check>
       STEP_ONLY: ${{ github.event.action == 'replay' && github.event.client_payload.name || '' }}
@@ -125,11 +128,23 @@ jobs:
       - name: Workflow lint (actionlint)
         run: bash tools/step.sh actionlint out/checks/_logs/actionlint.log -- bash tools/actionlint.sh
 
+      # each scanner proves itself on a planted canary first (a fake token, a vulnerable lockfile) and is pinned with
+      # its SHA-256 in config/versions.json; what they find stays in the private logs (roadmap area security)
       - name: Credential scan (gitleaks)
         run: bash tools/step.sh gitleaks out/checks/_logs/gitleaks.log -- bash tools/gitleaks.sh
 
       - name: Lead tools tests
         run: bash tools/step.sh lead-tests out/checks/_logs/lead-tests.log -- bash -c 'cd tools/lead && node --test lead.test.mjs && echo ok lead tests'
+
+      - name: Dependency scan (osv-scanner)
+        run: bash tools/step.sh osv out/checks/_logs/osv.log -- bash tools/osv.sh
+
+      - name: Security registers online (nested action pins)
+        run: bash tools/step.sh security-online out/checks/_logs/security-online.log -- node tools/security.mjs --online
+
+      # on the live bridge and the real R2 bucket: a stored run file is never overwritten (roadmap sec-r2-write-once)
+      - name: Write-once drill
+        run: bash tools/step.sh write-once-drill out/checks/_logs/write-once-drill.log -- bash tools/drill-write-once.sh
 
       - name: Bridge tests
         run: bash tools/step.sh bridge-tests out/checks/_logs/bridge.log -- bash -c 'cd services/studio-bridge && npm ci --no-audit --no-fund && npx vitest run && npx tsc --noEmit -p . && echo ok bridge tests'
