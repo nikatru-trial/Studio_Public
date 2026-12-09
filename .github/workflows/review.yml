@@ -25,7 +25,7 @@ permissions:
 
 # one review per head, never cancelled (a cancelled run reports nothing)
 concurrency:
-  group: review-${{ github.event.client_payload.sha || inputs.sha }}
+  group: review-${{ github.event.client_payload.sha || inputs.sha }}-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -36,6 +36,11 @@ jobs:
     env:
       HEAD_SHA: ${{ github.event.client_payload.sha || inputs.sha }}
       STUDIO_PUBLIC: "1"
+      # tools/step.sh keeps the last minutes for the save and the report (roadmap farm-report-budget)
+      JOB_TIMEOUT_MIN: "45"
+      REPORT_RESERVE_MIN: "5"
+      # a run from the rehearsal branch (tools/shell-rehearsal.mjs) marks only studio/rehearsal/review
+      REHEARSAL: ${{ github.ref != 'refs/heads/main' && '1' || '' }}
     steps:
       - name: Check out private main (the review's own code; read-only deploy key)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

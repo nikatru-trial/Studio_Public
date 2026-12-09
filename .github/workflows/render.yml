@@ -39,13 +39,15 @@ permissions:
   actions: read
 
 concurrency:
-  group: render-${{ github.event.client_payload.name || inputs.render }}
+  group: render-${{ github.event.client_payload.name || inputs.render }}-${{ github.ref_name }}
   cancel-in-progress: false
 
 env:
   NAME: ${{ github.event.client_payload.name || inputs.render }}
   REF: ${{ github.event.client_payload.sha || inputs.ref }}
   STUDIO_PUBLIC: "1"
+  # a run from the rehearsal branch (tools/shell-rehearsal.mjs) marks only studio/rehearsal/render
+  REHEARSAL: ${{ github.ref != 'refs/heads/main' && '1' || '' }}
 
 jobs:
   plan:
@@ -79,6 +81,7 @@ jobs:
         run: bash tools/step.sh ffmpeg-key out/render/_logs/ffmpeg-key.log -- bash tools/install_ffmpeg.sh --key
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.ffkey.outputs.key != '' # skip: no-cache-key
         with:
           path: ~/.cache/ffmpeg-debs
           key: ${{ steps.ffkey.outputs.key }}
@@ -107,8 +110,11 @@ jobs:
       max-parallel: 180
       matrix:
         chunk: ${{ fromJSON(needs.plan.outputs.chunks) }}
+    # tools/step.sh keeps the last minutes for saving the slice (roadmap farm-report-budget)
     env:
       CHUNK: ${{ matrix.chunk }}
+      JOB_TIMEOUT_MIN: "90"
+      REPORT_RESERVE_MIN: "8"
     steps:
       - name: Check out the private code (read-only deploy key)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -135,6 +141,7 @@ jobs:
         run: bash tools/step.sh ffmpeg-key out/render/_logs/ffmpeg-key.log -- bash tools/install_ffmpeg.sh --key
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.ffkey.outputs.key != '' # skip: no-cache-key
         with:
           path: ~/.cache/ffmpeg-debs
           key: ${{ steps.ffkey.outputs.key }}
@@ -196,8 +203,11 @@ jobs:
       max-parallel: 180
       matrix:
         chunk: ${{ fromJSON(needs.recheck.outputs.chunks) }}
+    # tools/step.sh keeps the last minutes for saving the slice (roadmap farm-report-budget)
     env:
       CHUNK: ${{ matrix.chunk }}
+      JOB_TIMEOUT_MIN: "90"
+      REPORT_RESERVE_MIN: "8"
     steps:
       - name: Check out the private code (read-only deploy key)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -222,6 +232,7 @@ jobs:
         run: bash tools/step.sh ffmpeg-key out/render/_logs/ffmpeg-key.log -- bash tools/install_ffmpeg.sh --key
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.ffkey.outputs.key != '' # skip: no-cache-key
         with:
           path: ~/.cache/ffmpeg-debs
           key: ${{ steps.ffkey.outputs.key }}
@@ -249,6 +260,10 @@ jobs:
     if: always() && github.repository == 'nikatru-trial/Studio_Public'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    # tools/step.sh keeps the last minutes for saving the film and the report (roadmap farm-report-budget)
+    env:
+      JOB_TIMEOUT_MIN: "60"
+      REPORT_RESERVE_MIN: "10"
     steps:
       - name: Check out the private code (read-only deploy key)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -269,7 +284,7 @@ jobs:
 
       # the slices go to out/chunks, outside the saved results folder: the joined files hold them
       - name: Read every runner's slice back
-        if: needs.plan.result == 'success'
+        if: needs.plan.result == 'success' # skip: plan-failed
         env:
           CACHED: ${{ needs.plan.outputs.cached }}
         run: bash tools/step.sh fetch out/render/_logs/fetch.log -- python tools/render_farm.py fetch --render "renders/$NAME.json" --chunks out/chunks --out out/render
@@ -281,6 +296,7 @@ jobs:
         run: bash tools/step.sh ffmpeg-key out/render/_logs/ffmpeg-key.log -- bash tools/install_ffmpeg.sh --key
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.ffkey.outputs.key != '' # skip: no-cache-key
         with:
           path: ~/.cache/ffmpeg-debs
           key: ${{ steps.ffkey.outputs.key }}

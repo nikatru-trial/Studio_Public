@@ -6,11 +6,14 @@
 # golden frames (a few frames of every storyboard drawn by the engine and compared: tools/golden.mjs), the
 # QA fault film (tools/qa.mjs --selftest: every planted picture fault must be caught) and
 # the bridge's own tests, saves the logs privately and marks the private commit. Public log: one line
-# per step.
+# per step. A replay (repository_dispatch "replay", from a requests/ file on main: roadmap farm-replay-check) runs
+# only the steps config/replay.json lists for the check it names, on the commit it names, and marks
+# studio/replay/<check>. A run from the shell's rehearsal branch (tools/shell-rehearsal.mjs: roadmap
+# farm-shell-rehearsal) marks only studio/rehearsal/checks.
 name: Checks
 # the run's public name, in the factory's format: a tag ([main], [single], [slot], [hand]), the workflow, the full
 # commit and, for a render, its file's name; never a branch name, message or title (tools/guard.mjs)
-run-name: "${{ github.event_name == 'workflow_dispatch' && '[hand] ' || github.event.client_payload.tag == 'main' && '[main] ' || github.event.client_payload.tag == 'single' && '[single] ' || github.event.client_payload.tag == 'slot' && '[slot] ' || '' }}Checks · ${{ github.event.client_payload.sha || inputs.ref || 'main' }}"
+run-name: "${{ github.event_name == 'workflow_dispatch' && '[hand] ' || github.event.client_payload.tag == 'main' && '[main] ' || github.event.client_payload.tag == 'single' && '[single] ' || github.event.client_payload.tag == 'slot' && '[slot] ' || '' }}Checks · ${{ github.event.client_payload.sha || inputs.ref || 'main' }}${{ github.event.action == 'replay' && ' · replay · ' || '' }}${{ github.event.client_payload.name }}"
 
 on:
   workflow_dispatch:
@@ -20,14 +23,14 @@ on:
         type: string
         default: main
   repository_dispatch:
-    types: [checks]
+    types: [checks, replay]
 
 permissions:
   contents: read
   id-token: write
 
 concurrency:
-  group: checks-${{ github.event.client_payload.sha || inputs.ref || 'main' }}
+  group: checks-${{ github.event.client_payload.name || 'all' }}-${{ github.event.client_payload.sha || inputs.ref || 'main' }}-${{ github.ref_name }}
   cancel-in-progress: true
 
 jobs:
@@ -35,8 +38,16 @@ jobs:
     if: github.repository == 'nikatru-trial/Studio_Public'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    # tools/step.sh stops every step REPORT_RESERVE_MIN before JOB_TIMEOUT_MIN (this job's timeout-minutes; the guard
+    # keeps them equal), so the save and the report always run (roadmap farm-report-budget)
     env:
       STUDIO_PUBLIC: "1"
+      JOB_TIMEOUT_MIN: "30"
+      REPORT_RESERVE_MIN: "5"
+      # a replay: tools/step.sh runs only the named check's steps (config/replay.json) and report.sh marks replay/<check>
+      STEP_ONLY: ${{ github.event.action == 'replay' && github.event.client_payload.name || '' }}
+      # a run from the rehearsal branch: report.sh marks rehearsal/checks only (the bridge refuses any other mark)
+      REHEARSAL: ${{ github.ref != 'refs/heads/main' && '1' || '' }}
     steps:
       - name: Check out the private code (read-only deploy key)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -69,6 +80,7 @@ jobs:
         run: bash tools/step.sh ffmpeg-key out/checks/_logs/ffmpeg-key.log -- bash tools/install_ffmpeg.sh --key
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.ffkey.outputs.key != '' # skip: no-cache-key
         with:
           path: ~/.cache/ffmpeg-debs
           key: ${{ steps.ffkey.outputs.key }}
@@ -90,6 +102,10 @@ jobs:
 
       - name: Published shell matches
         run: bash tools/step.sh shell-published out/checks/_logs/shell-published.log -- node tools/check-shell-published.mjs
+
+      # the generated workflows themselves, with actionlint pinned in config/versions.json (roadmap farm-workflow-lint)
+      - name: Workflow lint (actionlint)
+        run: bash tools/step.sh actionlint out/checks/_logs/actionlint.log -- bash tools/actionlint.sh
 
       - name: Credential scan (gitleaks)
         run: bash tools/step.sh gitleaks out/checks/_logs/gitleaks.log -- bash tools/gitleaks.sh
