@@ -84,7 +84,7 @@ jobs:
 
       - name: Save the results privately
         if: always()
-        run: bash tools/save_run.sh review out/review
+        run: bash tools/save_run.sh review out/review _logs/review.log
 
       - name: Mark the branch head
         if: always()

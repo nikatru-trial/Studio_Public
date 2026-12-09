@@ -153,7 +153,7 @@ jobs:
         run: bash tools/step.sh render out/render/_logs/render.log -- python tools/render_farm.py chunk --render "renders/$NAME.json" --chunk "$CHUNK" --out out/render --slice out/slice
 
       - name: Save the slice privately (the joining job reads it back)
-        run: bash tools/save_run.sh "render-$NAME" out/slice
+        run: bash tools/save_run.sh "render-$NAME" out/slice 'chunk-*.tar|twin.json'
 
       # a failed slice keeps its logs under names of its own: the joining job reads them back and links them
       - name: Keep a failed slice's logs
@@ -162,7 +162,7 @@ jobs:
 
       - name: Save them privately
         if: failure()
-        run: bash tools/save_run.sh "render-$NAME" out/failed
+        run: bash tools/save_run.sh "render-$NAME" out/failed 'failed-*'
 
   # the slices whose runner failed (GitHub's jobs API: the matrix jobs are named "slice <n>"), for one more wave
   recheck:
@@ -244,7 +244,7 @@ jobs:
         run: bash tools/step.sh render out/render/_logs/render.log -- python tools/render_farm.py chunk --render "renders/$NAME.json" --chunk "$CHUNK" --out out/render --slice out/slice
 
       - name: Save the slice privately (the joining job reads it back)
-        run: bash tools/save_run.sh "render-$NAME" out/slice
+        run: bash tools/save_run.sh "render-$NAME" out/slice 'chunk-*.tar|twin.json'
 
       - name: Keep a failed slice's logs
         if: failure()
@@ -252,7 +252,7 @@ jobs:
 
       - name: Save them privately
         if: failure()
-        run: bash tools/save_run.sh "render-$NAME" out/failed
+        run: bash tools/save_run.sh "render-$NAME" out/failed 'failed-*'
 
   # always runs, so every render reports (a failed plan too): a run that never reports only pages hours later
   assemble:
@@ -319,7 +319,7 @@ jobs:
 
       - name: Save the results privately
         if: always()
-        run: bash tools/save_run.sh "render-$NAME" out/render
+        run: bash tools/save_run.sh "render-$NAME" out/render summary.md
 
       - name: Mark the private commit
         if: always()

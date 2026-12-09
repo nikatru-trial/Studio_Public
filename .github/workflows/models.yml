@@ -69,7 +69,7 @@ jobs:
 
       - name: Save the results privately
         if: always()
-        run: bash tools/save_run.sh models out/models
+        run: bash tools/save_run.sh models out/models '_logs/*.log'
 
       - name: Mark the private commit
         if: always()
