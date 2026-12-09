@@ -128,6 +128,9 @@ jobs:
       - name: Credential scan (gitleaks)
         run: bash tools/step.sh gitleaks out/checks/_logs/gitleaks.log -- bash tools/gitleaks.sh
 
+      - name: Lead tools tests
+        run: bash tools/step.sh lead-tests out/checks/_logs/lead-tests.log -- bash -c 'cd tools/lead && node --test lead.test.mjs && echo ok lead tests'
+
       - name: Bridge tests
         run: bash tools/step.sh bridge-tests out/checks/_logs/bridge.log -- bash -c 'cd services/studio-bridge && npm ci --no-audit --no-fund && npx vitest run && npx tsc --noEmit -p . && echo ok bridge tests'
 

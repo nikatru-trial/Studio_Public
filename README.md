@@ -31,3 +31,4 @@ repository: a pull request here is not how it changes.
 - `models.yml`
 - `render.yml`
 - `review.yml`
+- `self-review.yml`
