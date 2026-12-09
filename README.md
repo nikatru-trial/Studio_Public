@@ -28,5 +28,6 @@ repository: a pull request here is not how it changes.
 
 ## Workflows
 - `checks.yml`
+- `models.yml`
 - `render.yml`
 - `review.yml`
