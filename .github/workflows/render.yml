@@ -72,6 +72,17 @@ jobs:
           python-version: "3.12"
 
       # its version is part of every slice's cache key (each runner's Chrome is on the image)
+      # Ubuntu's own ffmpeg packages from GitHub's cache, keyed by the runner image, so a bad apt mirror cannot fail
+      # the job (roadmap ffmpeg-cached); apt only when the image is new (tools/install_ffmpeg.sh)
+      - name: FFmpeg cache key
+        id: ffkey
+        run: bash tools/step.sh ffmpeg-key out/render/_logs/ffmpeg-key.log -- bash tools/install_ffmpeg.sh --key
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ffmpeg-debs
+          key: ${{ steps.ffkey.outputs.key }}
+
       - name: Install FFmpeg
         run: bash tools/step.sh ffmpeg out/render/_logs/ffmpeg.log -- bash tools/install_ffmpeg.sh
 
@@ -87,6 +98,10 @@ jobs:
     name: slice ${{ matrix.chunk }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    # a slice that fails here is drawn again by the retry wave (the jobs API still reads this job "failure", which the
+    # recheck job reads), so it does not fail the run by itself: a film the retry completed reads success, with the
+    # retry noted in its summary; a slice the retry loses too fails the join (roadmap ffmpeg-cached)
+    continue-on-error: true
     strategy:
       fail-fast: false
       max-parallel: 180
@@ -113,6 +128,17 @@ jobs:
           node-version: "22"
 
       # Ubuntu's own ffmpeg (x265, x264, AAC): each runner encodes its own slice
+      # Ubuntu's own ffmpeg packages from GitHub's cache, keyed by the runner image, so a bad apt mirror cannot fail
+      # the job (roadmap ffmpeg-cached); apt only when the image is new (tools/install_ffmpeg.sh)
+      - name: FFmpeg cache key
+        id: ffkey
+        run: bash tools/step.sh ffmpeg-key out/render/_logs/ffmpeg-key.log -- bash tools/install_ffmpeg.sh --key
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ffmpeg-debs
+          key: ${{ steps.ffkey.outputs.key }}
+
       - name: Install FFmpeg
         run: bash tools/step.sh ffmpeg out/render/_logs/ffmpeg.log -- bash tools/install_ffmpeg.sh
 
@@ -189,6 +215,17 @@ jobs:
         with:
           node-version: "22"
 
+      # Ubuntu's own ffmpeg packages from GitHub's cache, keyed by the runner image, so a bad apt mirror cannot fail
+      # the job (roadmap ffmpeg-cached); apt only when the image is new (tools/install_ffmpeg.sh)
+      - name: FFmpeg cache key
+        id: ffkey
+        run: bash tools/step.sh ffmpeg-key out/render/_logs/ffmpeg-key.log -- bash tools/install_ffmpeg.sh --key
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ffmpeg-debs
+          key: ${{ steps.ffkey.outputs.key }}
+
       - name: Install FFmpeg
         run: bash tools/step.sh ffmpeg out/render/_logs/ffmpeg.log -- bash tools/install_ffmpeg.sh
 
@@ -236,6 +273,17 @@ jobs:
         env:
           CACHED: ${{ needs.plan.outputs.cached }}
         run: bash tools/step.sh fetch out/render/_logs/fetch.log -- python tools/render_farm.py fetch --render "renders/$NAME.json" --chunks out/chunks --out out/render
+
+      # Ubuntu's own ffmpeg packages from GitHub's cache, keyed by the runner image, so a bad apt mirror cannot fail
+      # the job (roadmap ffmpeg-cached); apt only when the image is new (tools/install_ffmpeg.sh)
+      - name: FFmpeg cache key
+        id: ffkey
+        run: bash tools/step.sh ffmpeg-key out/render/_logs/ffmpeg-key.log -- bash tools/install_ffmpeg.sh --key
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ffmpeg-debs
+          key: ${{ steps.ffkey.outputs.key }}
 
       - name: Install FFmpeg
         run: bash tools/step.sh ffmpeg out/render/_logs/ffmpeg.log -- bash tools/install_ffmpeg.sh

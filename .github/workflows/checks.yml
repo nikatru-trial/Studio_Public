@@ -3,7 +3,8 @@
 # "checks" with the exact commit), plus a daily run on main that the bridge's daily duty starts
 # (GitHub's own schedule stops after 60 days without a commit), and manual runs. It runs the Node guard,
 # the Python checks, the render farm's self-test (encode, join and check with ffmpeg, no engine), the
-# golden frames (a few frames of every storyboard drawn by the engine and compared: tools/golden.mjs) and
+# golden frames (a few frames of every storyboard drawn by the engine and compared: tools/golden.mjs), the
+# QA fault film (tools/qa.mjs --selftest: every planted picture fault must be caught) and
 # the bridge's own tests, saves the logs privately and marks the private commit. Public log: one line
 # per step.
 name: Checks
@@ -61,6 +62,17 @@ jobs:
         run: bash tools/step.sh python-checks out/checks/_logs/python.log -- python tools/check_repo.py
 
       # the render farm's encode-and-join path with the farm's own ffmpeg, on a test pattern (no engine)
+      # Ubuntu's own ffmpeg packages from GitHub's cache, keyed by the runner image, so a bad apt mirror cannot fail
+      # the job (roadmap ffmpeg-cached); apt only when the image is new (tools/install_ffmpeg.sh)
+      - name: FFmpeg cache key
+        id: ffkey
+        run: bash tools/step.sh ffmpeg-key out/checks/_logs/ffmpeg-key.log -- bash tools/install_ffmpeg.sh --key
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ffmpeg-debs
+          key: ${{ steps.ffkey.outputs.key }}
+
       - name: Install FFmpeg
         run: bash tools/step.sh ffmpeg out/checks/_logs/ffmpeg.log -- bash tools/install_ffmpeg.sh
 
@@ -70,6 +82,11 @@ jobs:
       # a kit or engine change that alters an old film without meaning to fails here (the runner's own Chrome)
       - name: Golden frames
         run: bash tools/step.sh golden out/checks/_logs/golden.log -- bash -c 'cd engine && npm ci --ignore-scripts --no-audit --no-fund && cd .. && node tools/golden.mjs --check --out out/checks/golden --summary out/checks/summary.md'
+
+      # the picture fault film: a storyboard with planted faults that tools/qa.mjs must catch, so a QA check that
+      # stops catching its fault turns Checks red (roadmap qa-selftest-in-checks)
+      - name: QA fault film
+        run: bash tools/step.sh qa-selftest out/checks/_logs/qa-selftest.log -- bash -c '[ -d engine/node_modules ] || (cd engine && npm ci --ignore-scripts --no-audit --no-fund); node tools/qa.mjs --selftest'
 
       - name: Published shell matches
         run: bash tools/step.sh shell-published out/checks/_logs/shell-published.log -- node tools/check-shell-published.mjs
